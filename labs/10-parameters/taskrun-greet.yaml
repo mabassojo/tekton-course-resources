@@ -1,0 +1,14 @@
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: greet-run-
+  labels:
+    course.lab: l10-taskrun
+spec:
+  taskRef:
+    name: greet
+  params:
+    - name: greeting
+      value: "Welcome"
+    - name: name
+      value: "Tekton learners"

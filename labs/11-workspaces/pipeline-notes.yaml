@@ -1,0 +1,25 @@
+# Lecture 11: two Tasks share data through one Pipeline workspace.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: notes-pipeline
+spec:
+  workspaces:
+    - name: shared-data
+  tasks:
+    - name: write
+      taskRef:
+        name: write-note
+      params:
+        - name: message
+          value: "Hello from the write task!"
+      workspaces:
+        - name: notes
+          workspace: shared-data
+    - name: read
+      runAfter: ["write"]
+      taskRef:
+        name: read-note
+      workspaces:
+        - name: notes
+          workspace: shared-data

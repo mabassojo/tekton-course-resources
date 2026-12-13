@@ -1,0 +1,16 @@
+# Lecture 11: a single TaskRun with an emptyDir workspace. Fine for sharing between STEPS of one Task.
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: write-note-run-
+  labels:
+    course.lab: l11-taskrun
+spec:
+  taskRef:
+    name: write-note
+  params:
+    - name: message
+      value: "Steps in the same Task share this workspace."
+  workspaces:
+    - name: notes
+      emptyDir: {}

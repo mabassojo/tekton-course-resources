@@ -1,0 +1,31 @@
+# Lecture 14: packages the tested source into a versioned archive and reports its name and checksum as results.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: package-app
+spec:
+  params:
+    - name: version
+      type: string
+  workspaces:
+    - name: source
+  results:
+    - name: artifact
+      description: File name of the package
+    - name: sha256
+      description: SHA-256 checksum of the package
+  steps:
+    - name: package
+      image: busybox:1.36
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/bin/sh
+        set -e
+        NAME="hello-tekton-app-$(params.version).tar.gz"
+        mkdir -p dist
+        tar -czf "dist/$NAME" index.js package.json
+        SUM=$(sha256sum "dist/$NAME" | cut -d' ' -f1)
+        printf "%s" "$NAME" > "$(results.artifact.path)"
+        printf "%s" "$SUM"  > "$(results.sha256.path)"
+        echo "Packaged dist/$NAME"
+        echo "sha256: $SUM"

@@ -1,0 +1,10 @@
+# Lecture 8: run the "hello" Task. generateName means every `kubectl create` makes a new, uniquely named run.
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: hello-run-
+  labels:
+    course.lab: l08
+spec:
+  taskRef:
+    name: hello

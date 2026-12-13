@@ -1,0 +1,101 @@
+# Lecture 16: from Git to a running, verified app.
+#   clone → test → build & push image to Docker Hub (tag = commit) → deploy → verify
+# Reuses npm-run from Lecture 13.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: app-cicd
+spec:
+  params:
+    - name: git-url
+      type: string
+      description: Git repository of the app
+    - name: revision
+      type: string
+      default: main
+    - name: registry-user
+      type: string
+      description: Your Docker Hub username (the image goes to <registry>/<registry-user>/<image-name>)
+    - name: registry
+      type: string
+      description: Registry the pipeline pushes to
+      default: docker.io
+    - name: pull-registry
+      type: string
+      description: Registry the cluster pulls from when deploying (normally the same as registry)
+      default: docker.io
+    - name: image-name
+      type: string
+      default: hello-tekton-app
+    - name: rollout-timeout
+      type: string
+      description: How long deploy waits for the new version to become ready
+      default: "90s"
+  workspaces:
+    - name: shared-data
+    - name: docker-config
+      description: Registry login (Secret). Bound only to build-push
+  results:
+    - name: commit
+      value: $(tasks.clone.results.commit)
+    - name: image-digest
+      value: $(tasks.build-push.results.digest)
+  tasks:
+    - name: clone
+      taskRef:
+        name: git-clone
+      params:
+        - name: url
+          value: $(params.git-url)
+        - name: revision
+          value: $(params.revision)
+      workspaces:
+        - name: output
+          workspace: shared-data
+    - name: run-tests
+      runAfter: ["clone"]
+      taskRef:
+        name: npm-run
+      params:
+        - name: script
+          value: test
+      workspaces:
+        - name: source
+          workspace: shared-data
+    - name: build-push
+      runAfter: ["run-tests"]
+      taskRef:
+        name: build-push
+      params:
+        - name: image
+          value: $(params.registry)/$(params.registry-user)/$(params.image-name):$(tasks.clone.results.short-commit)
+        - name: source-date-epoch
+          value: $(tasks.clone.results.commit-epoch)
+        - name: commit
+          value: $(tasks.clone.results.short-commit)
+      workspaces:
+        - name: source
+          workspace: shared-data
+        - name: docker-config
+          workspace: docker-config
+    - name: deploy
+      runAfter: ["build-push"]
+      taskRef:
+        name: deploy
+      params:
+        - name: image
+          value: $(params.pull-registry)/$(params.registry-user)/$(params.image-name):$(tasks.clone.results.short-commit)
+        - name: rollout-timeout
+          value: $(params.rollout-timeout)
+      workspaces:
+        - name: source
+          workspace: shared-data
+    - name: verify
+      runAfter: ["deploy"]
+      taskRef:
+        name: verify-app
+      params:
+        - name: url
+          value: http://hello-tekton-app.hello-app.svc.cluster.local:8080/
+        - name: expect
+          value: $(tasks.clone.results.short-commit)

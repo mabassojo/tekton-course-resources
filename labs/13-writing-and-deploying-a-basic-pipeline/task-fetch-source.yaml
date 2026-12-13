@@ -1,0 +1,22 @@
+# Lecture 13: copies the app source into the shared workspace.
+# In this lab the source comes from a ConfigMap, so the lab works offline. In Section 5 we clone from Git instead.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: fetch-source
+spec:
+  workspaces:
+    - name: source-files
+      description: Where the source comes from (read-only)
+      readOnly: true
+    - name: output
+      description: Where the source is copied to
+  steps:
+    - name: copy
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        set -e
+        cp -L "$(workspaces.source-files.path)"/*.js* "$(workspaces.output.path)/"
+        echo "Fetched source files:"
+        ls -1 "$(workspaces.output.path)"

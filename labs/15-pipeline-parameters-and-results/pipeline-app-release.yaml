@@ -1,0 +1,84 @@
+# Lecture 15: the chained pipeline from Lecture 14, now configurable from the outside and reporting its outputs.
+#   Params:  node-image (which Node.js to test with), major-minor (version prefix), run-lint ("true"/"false" via `when`)
+#   Results: version, artifact, sha256, all read by whoever runs the pipeline
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: app-release
+spec:
+  params:
+    - name: node-image
+      type: string
+      description: Container image used to lint and test
+      default: "node:22-alpine"
+    - name: major-minor
+      type: string
+      description: Version prefix, e.g. 1.0 or 2.1
+      default: "1.0"
+    - name: run-lint
+      type: string
+      description: Set to "false" to skip linting
+      default: "true"
+  workspaces:
+    - name: app-source
+    - name: shared-data
+  results:
+    - name: version
+      value: $(tasks.make-version.results.version)
+    - name: artifact
+      value: $(tasks.package.results.artifact)
+    - name: sha256
+      value: $(tasks.package.results.sha256)
+  tasks:
+    - name: fetch-source
+      taskRef:
+        name: fetch-source
+      workspaces:
+        - name: source-files
+          workspace: app-source
+        - name: output
+          workspace: shared-data
+    - name: lint
+      runAfter: ["fetch-source"]
+      when:
+        - input: "$(params.run-lint)"
+          operator: in
+          values: ["true"]
+      taskRef:
+        name: npm-run
+      params:
+        - name: script
+          value: lint
+        - name: node-image
+          value: $(params.node-image)
+      workspaces:
+        - name: source
+          workspace: shared-data
+    - name: run-tests
+      runAfter: ["fetch-source"]
+      taskRef:
+        name: npm-run
+      params:
+        - name: script
+          value: test
+        - name: node-image
+          value: $(params.node-image)
+      workspaces:
+        - name: source
+          workspace: shared-data
+    - name: make-version
+      taskRef:
+        name: make-version
+      params:
+        - name: major-minor
+          value: $(params.major-minor)
+    - name: package
+      runAfter: ["lint", "run-tests"]
+      taskRef:
+        name: package-app
+      params:
+        - name: version
+          value: $(tasks.make-version.results.version)
+      workspaces:
+        - name: source
+          workspace: shared-data

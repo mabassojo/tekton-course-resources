@@ -1,0 +1,9 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: first-pipeline-run-
+  labels:
+    course.lab: l09
+spec:
+  pipelineRef:
+    name: first-pipeline

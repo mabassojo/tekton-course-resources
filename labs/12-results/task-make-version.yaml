@@ -1,0 +1,21 @@
+# Lecture 12: a Task that produces a RESULT (a small string value).
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: make-version
+spec:
+  params:
+    - name: major-minor
+      type: string
+      default: "1.0"
+  results:
+    - name: version
+      description: The version number for this build
+  steps:
+    - name: make-version
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        VERSION="$(params.major-minor).$(date +%Y%m%d%H%M)"
+        printf "%s" "$VERSION" > "$(results.version.path)"
+        echo "Created version $VERSION"

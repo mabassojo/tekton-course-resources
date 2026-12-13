@@ -1,0 +1,10 @@
+{
+  "name": "hello-tekton-app",
+  "version": "1.0.0",
+  "description": "Tiny app used in the Tekton course labs (Lectures 13-15). No dependencies.",
+  "main": "index.js",
+  "scripts": {
+    "lint": "node --check index.js && node --check index.test.js && echo 'Lint OK: no syntax errors'",
+    "test": "node --test"
+  }
+}

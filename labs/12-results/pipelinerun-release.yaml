@@ -1,0 +1,9 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: release-pipeline-run-
+  labels:
+    course.lab: l12
+spec:
+  pipelineRef:
+    name: release-pipeline

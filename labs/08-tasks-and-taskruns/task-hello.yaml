@@ -1,0 +1,20 @@
+# Lecture 8: our first Task (reused in Lecture 9). Two steps that run in order, in the same Pod.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: hello
+spec:
+  description: Prints a greeting and shows where the steps run.
+  steps:
+    - name: greet
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "Hello from my first Tekton Task!"
+        echo "Step 1 is running in Pod: $HOSTNAME"
+    - name: show-date
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "Step 2 is running in Pod: $HOSTNAME"
+        echo "The time is: $(date)"

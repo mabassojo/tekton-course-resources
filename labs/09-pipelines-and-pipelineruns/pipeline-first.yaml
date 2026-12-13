@@ -1,0 +1,41 @@
+# Lecture 9: our first Pipeline.
+# - "say-hello" reuses the Task from Lecture 8 (taskRef).
+# - "lint" and "unit-tests" both run after say-hello, and in PARALLEL with each other (no runAfter between them).
+# - "wrap-up" waits for both.
+# The small tasks are embedded with taskSpec. In Lecture 10 we'll make them reusable with parameters.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: first-pipeline
+spec:
+  tasks:
+    - name: say-hello
+      taskRef:
+        name: hello
+    - name: lint
+      runAfter: ["say-hello"]
+      taskSpec:
+        steps:
+          - name: lint
+            image: busybox:1.36
+            script: |
+              #!/bin/sh
+              echo "Linting the code..."; sleep 5; echo "No lint issues found."
+    - name: unit-tests
+      runAfter: ["say-hello"]
+      taskSpec:
+        steps:
+          - name: test
+            image: busybox:1.36
+            script: |
+              #!/bin/sh
+              echo "Running unit tests..."; sleep 5; echo "All tests passed."
+    - name: wrap-up
+      runAfter: ["lint", "unit-tests"]
+      taskSpec:
+        steps:
+          - name: done
+            image: busybox:1.36
+            script: |
+              #!/bin/sh
+              echo "Pipeline finished: lint and tests are both green."

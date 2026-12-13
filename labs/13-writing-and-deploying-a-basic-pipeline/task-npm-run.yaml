@@ -1,0 +1,24 @@
+# Lecture 13: a reusable Task that runs any npm script ("test", "lint", ...) in the source workspace.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: npm-run
+spec:
+  params:
+    - name: script
+      type: string
+      description: The npm script to run
+    - name: node-image
+      type: string
+      default: "node:22-alpine"
+  workspaces:
+    - name: source
+  steps:
+    - name: npm-run
+      image: $(params.node-image)
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/bin/sh
+        set -e
+        echo "Node $(node --version) · running: npm run $(params.script)"
+        npm run "$(params.script)"

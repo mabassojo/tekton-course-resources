@@ -1,0 +1,20 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: app-ci-run-
+  labels:
+    course.lab: l13
+spec:
+  pipelineRef:
+    name: app-ci
+  workspaces:
+    - name: app-source
+      configMap:
+        name: app-source          # created with: kubectl create configmap app-source --from-file=app/
+    - name: shared-data
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 16Mi

@@ -1,0 +1,18 @@
+# Lecture 6 smoke test: one TaskRun with an inline Task (tekton.dev/v1).
+# Create with `kubectl create -f` (generateName gives each run a unique name, so it can be re-run).
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: hello-tekton-
+  namespace: tekton-course
+  labels:
+    course.lab: l06-smoke
+spec:
+  taskSpec:
+    steps:
+      - name: say-hello
+        image: busybox:1.36
+        script: |
+          #!/bin/sh
+          echo "Hello from Tekton!"
+          echo "This step ran in a container, in a Pod, on Kubernetes."

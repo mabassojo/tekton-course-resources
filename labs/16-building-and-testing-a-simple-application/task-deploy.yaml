@@ -1,0 +1,34 @@
+# Lecture 16: deploy the app with the image the pipeline just built, and wait for the rollout.
+# Step 1 writes a copy of k8s/app.yaml with the real image; step 2 applies it, so no placeholder Pod is ever created.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: deploy
+spec:
+  params:
+    - name: image
+      type: string
+    - name: namespace
+      type: string
+      default: hello-app
+    - name: rollout-timeout
+      type: string
+      default: "90s"
+  workspaces:
+    - name: source
+  steps:
+    - name: set-image
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        set -e
+        sed "s|^\( *image:\).*|\1 $(params.image)|" "$(workspaces.source.path)/k8s/app.yaml" > "$(workspaces.source.path)/app-deploy.yaml"
+        grep "image:" "$(workspaces.source.path)/app-deploy.yaml"
+    - name: apply
+      image: registry.k8s.io/kubectl:v1.36.1      # no shell in this image, so kubectl runs directly
+      command: ["kubectl"]
+      args: ["apply", "-n", "$(params.namespace)", "-f", "$(workspaces.source.path)/app-deploy.yaml"]
+    - name: wait-for-rollout
+      image: registry.k8s.io/kubectl:v1.36.1
+      command: ["kubectl"]
+      args: ["rollout", "status", "-n", "$(params.namespace)", "deployment/hello-tekton-app", "--timeout=$(params.rollout-timeout)"]

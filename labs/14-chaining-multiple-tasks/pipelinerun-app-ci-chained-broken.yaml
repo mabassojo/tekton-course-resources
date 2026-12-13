@@ -1,0 +1,20 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: app-ci-chained-broken-
+  labels:
+    course.lab: l14-broken
+spec:
+  pipelineRef:
+    name: app-ci-chained
+  workspaces:
+    - name: app-source
+      configMap:
+        name: app-source-broken   # the buggy version of the app (see app-broken/)
+    - name: shared-data
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 16Mi

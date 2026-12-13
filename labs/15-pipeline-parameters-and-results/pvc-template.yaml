@@ -1,0 +1,6 @@
+# Lecture 15: volumeClaimTemplate for `tkn pipeline start ... -w name=shared-data,volumeClaimTemplateFile=pvc-template.yaml`
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 16Mi

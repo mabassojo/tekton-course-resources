@@ -1,0 +1,21 @@
+# Lecture 16: call the deployed app through its Service and check the answer.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: verify-app
+spec:
+  params:
+    - name: url
+      type: string
+    - name: expect
+      type: string
+  steps:
+    - name: http-check
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        set -e
+        echo "GET $(params.url)"
+        BODY=$(wget -qO- "$(params.url)")
+        echo "Response: $BODY"
+        echo "$BODY" | grep -q "$(params.expect)" && echo "OK: the deployed app is serving commit $(params.expect)"

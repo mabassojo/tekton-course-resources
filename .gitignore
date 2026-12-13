@@ -1,0 +1,11 @@
+# Never commit credentials or cluster access
+*.kubeconfig
+kubeconfig*
+config.json
+.env
+*.token
+# Local scratch
+*.log
+.DS_Store
+# Verified release manifests (scripts/verify-releases.sh)
+.releases/

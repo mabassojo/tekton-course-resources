@@ -1,0 +1,58 @@
+# Lecture 16: build the image from the Dockerfile with BuildKit (rootless, no privileged mode) and push it to Docker Hub over HTTPS.
+# Registry credentials come from the docker-config workspace (a Kubernetes Secret, read-only), bound ONLY to this Task.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: build-push
+spec:
+  params:
+    - name: image
+      type: string
+      description: Full image reference to push, e.g. docker.io/<user>/hello-tekton-app:abc1234
+    - name: source-date-epoch
+      type: string
+      description: Timestamp written into the image layers (a step towards reproducible builds)
+      default: "0"
+    - name: commit
+      type: string
+      description: Git commit, baked into the image as the COMMIT environment variable
+      default: unknown
+  workspaces:
+    - name: source
+    - name: docker-config
+      description: Secret with a config.json holding the registry login (see create-dockerhub-secret.sh)
+      readOnly: true
+  results:
+    - name: digest
+      description: The pushed image digest (sha256:...)
+  steps:
+    - name: build-and-push
+      image: moby/buildkit:v0.35.1-rootless
+      env:
+        - name: BUILDKITD_FLAGS
+          value: --oci-worker-no-process-sandbox
+        - name: DOCKER_CONFIG            # buildctl reads $DOCKER_CONFIG/config.json for registry credentials
+          value: $(workspaces.docker-config.path)
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Unconfined
+      script: |
+        #!/bin/sh
+        set -e
+        buildctl-daemonless.sh build \
+          --progress=plain \
+          --frontend dockerfile.v0 \
+          --local context=$(workspaces.source.path) \
+          --local dockerfile=$(workspaces.source.path) \
+          --opt build-arg:SOURCE_DATE_EPOCH=$(params.source-date-epoch) \
+          --opt build-arg:COMMIT=$(params.commit) \
+          --output type=image,name=$(params.image),push=true,rewrite-timestamp=true \
+          --metadata-file /tmp/metadata.json
+        DIGEST=$(sed -n 's/.*"containerimage.digest": *"\([^"]*\)".*/\1/p' /tmp/metadata.json)
+        printf "%s" "$DIGEST" > "$(results.digest.path)"
+        echo "Pushed $(params.image)"
+        echo "Digest $DIGEST"

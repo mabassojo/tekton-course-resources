@@ -1,0 +1,22 @@
+# Lecture 14: a summary Task, used in `finally`, so it runs whether the pipeline passed or failed.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: report
+spec:
+  params:
+    - name: overall-status
+      type: string
+    - name: test-status
+      type: string
+  steps:
+    - name: report
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "==== Pipeline report ===="
+        echo "Tests:   $(params.test-status)"
+        echo "Overall: $(params.overall-status)"
+        if [ "$(params.overall-status)" = "Failed" ]; then
+          echo "Something failed. Check the logs of the failed task above."
+        fi

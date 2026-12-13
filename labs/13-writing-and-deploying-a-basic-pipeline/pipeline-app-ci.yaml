@@ -1,0 +1,29 @@
+# Lecture 13: a basic CI pipeline for the app: fetch the source, then run the tests.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: app-ci
+spec:
+  description: Fetch the app source and run its unit tests.
+  workspaces:
+    - name: app-source
+    - name: shared-data
+  tasks:
+    - name: fetch-source
+      taskRef:
+        name: fetch-source
+      workspaces:
+        - name: source-files
+          workspace: app-source
+        - name: output
+          workspace: shared-data
+    - name: run-tests
+      runAfter: ["fetch-source"]
+      taskRef:
+        name: npm-run
+      params:
+        - name: script
+          value: test
+      workspaces:
+        - name: source
+          workspace: shared-data

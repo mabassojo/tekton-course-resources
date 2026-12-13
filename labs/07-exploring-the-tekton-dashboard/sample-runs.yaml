@@ -1,0 +1,40 @@
+# Lecture 7: extra runs so the Dashboard has something to show. Create them before you open the Dashboard.
+# One succeeds with two steps, and one fails on purpose (to show a failed status and its log).
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: two-steps-
+  namespace: tekton-course
+  labels:
+    course.lab: l07-success
+spec:
+  taskSpec:
+    steps:
+      - name: clone
+        image: busybox:1.36
+        script: |
+          #!/bin/sh
+          echo "Pretending to clone the repository..."
+      - name: test
+        image: busybox:1.36
+        script: |
+          #!/bin/sh
+          echo "Running tests... all 12 passed."
+---
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: failing-step-
+  namespace: tekton-course
+  labels:
+    course.lab: l07-failure
+spec:
+  taskSpec:
+    steps:
+      - name: test
+        image: busybox:1.36
+        script: |
+          #!/bin/sh
+          echo "Running tests..."
+          echo "ERROR: 1 test failed" >&2
+          exit 1

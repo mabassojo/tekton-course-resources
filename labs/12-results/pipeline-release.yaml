@@ -1,0 +1,24 @@
+# Lecture 12: pass a result from one Task to another, and expose it as a Pipeline result.
+# "announce" uses make-version's result, so Tekton runs it AFTER make-version. No runAfter is needed.
+# It reuses the "greet" Task from Lecture 10.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: release-pipeline
+spec:
+  results:
+    - name: release-version
+      description: The version this pipeline produced
+      value: $(tasks.make-version.results.version)
+  tasks:
+    - name: make-version
+      taskRef:
+        name: make-version
+    - name: announce
+      taskRef:
+        name: greet
+      params:
+        - name: greeting
+          value: "Now releasing version"
+        - name: name
+          value: $(tasks.make-version.results.version)

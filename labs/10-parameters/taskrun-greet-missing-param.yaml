@@ -1,0 +1,10 @@
+# Lecture 10: deliberately leaves out the required "greeting" param, so this run FAILS validation.
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: greet-missing-
+  labels:
+    course.lab: l10-missing
+spec:
+  taskRef:
+    name: greet

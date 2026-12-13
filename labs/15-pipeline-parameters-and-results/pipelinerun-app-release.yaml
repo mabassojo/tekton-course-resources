@@ -1,0 +1,21 @@
+# Lecture 15: run with all the defaults.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: app-release-run-
+  labels:
+    course.lab: l15-defaults
+spec:
+  pipelineRef:
+    name: app-release
+  workspaces:
+    - name: app-source
+      configMap:
+        name: app-source
+    - name: shared-data
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 16Mi

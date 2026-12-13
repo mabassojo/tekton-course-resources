@@ -1,0 +1,12 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: greet-pipeline-run-
+  labels:
+    course.lab: l10-pipelinerun
+spec:
+  pipelineRef:
+    name: greet-pipeline
+  params:
+    - name: person
+      value: "DevOps with Mary learners"

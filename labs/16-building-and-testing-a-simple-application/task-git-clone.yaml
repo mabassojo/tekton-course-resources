@@ -1,0 +1,33 @@
+# Lecture 16: clone a Git repository into a workspace and report the commit.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: git-clone
+spec:
+  params:
+    - name: url
+      type: string
+    - name: revision
+      type: string
+      default: main
+  workspaces:
+    - name: output
+  results:
+    - name: commit
+      description: Full commit SHA that was cloned
+    - name: short-commit
+      description: First 7 characters, used as the image tag
+    - name: commit-epoch
+      description: Commit time (Unix seconds), used for reproducible builds
+  steps:
+    - name: clone
+      image: alpine/git:2.56.1
+      workingDir: $(workspaces.output.path)
+      script: |
+        #!/bin/sh
+        set -e
+        git clone --depth 1 --branch "$(params.revision)" "$(params.url)" .
+        git log -1 --format='Cloned %h "%s" (%an)'
+        printf "%s" "$(git rev-parse HEAD)"          > "$(results.commit.path)"
+        printf "%s" "$(git rev-parse --short=7 HEAD)" > "$(results.short-commit.path)"
+        printf "%s" "$(git log -1 --format=%ct)"     > "$(results.commit-epoch.path)"

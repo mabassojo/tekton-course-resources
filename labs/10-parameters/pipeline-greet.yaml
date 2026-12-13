@@ -1,0 +1,27 @@
+# Lecture 10: Pipeline parameters flow down into Task parameters.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: greet-pipeline
+spec:
+  params:
+    - name: person
+      type: string
+      default: "World"
+  tasks:
+    - name: morning
+      taskRef:
+        name: greet
+      params:
+        - name: greeting
+          value: "Good morning"
+        - name: name
+          value: "$(params.person)"
+    - name: evening
+      taskRef:
+        name: greet
+      params:
+        - name: greeting
+          value: "Good evening"
+        - name: name
+          value: "$(params.person)"

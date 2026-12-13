@@ -1,0 +1,17 @@
+# Lecture 11: reads the file written by write-note (in a different Task and Pod) through a shared workspace.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: read-note
+spec:
+  workspaces:
+    - name: notes
+  steps:
+    - name: read
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "Files in the shared workspace:"
+        ls -l "$(workspaces.notes.path)"
+        echo "The note says:"
+        cat "$(workspaces.notes.path)/note.txt"

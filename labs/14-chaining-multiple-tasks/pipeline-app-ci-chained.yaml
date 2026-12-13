@@ -1,0 +1,62 @@
+# Lecture 14: chaining Tasks with three kinds of links:
+#   order (runAfter), files (the shared workspace) and values (results → params).
+# Flow: fetch-source → (lint ∥ run-tests) → package (it needs make-version's result) ... finally: report
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: app-ci-chained
+spec:
+  workspaces:
+    - name: app-source
+    - name: shared-data
+  tasks:
+    - name: fetch-source
+      taskRef:
+        name: fetch-source
+      workspaces:
+        - name: source-files
+          workspace: app-source
+        - name: output
+          workspace: shared-data
+    - name: lint
+      runAfter: ["fetch-source"]
+      taskRef:
+        name: npm-run
+      params:
+        - name: script
+          value: lint
+      workspaces:
+        - name: source
+          workspace: shared-data
+    - name: run-tests
+      runAfter: ["fetch-source"]
+      taskRef:
+        name: npm-run
+      params:
+        - name: script
+          value: test
+      workspaces:
+        - name: source
+          workspace: shared-data
+    - name: make-version          # reused from Lecture 12; runs in parallel with the others
+      taskRef:
+        name: make-version
+    - name: package
+      runAfter: ["lint", "run-tests"]
+      taskRef:
+        name: package-app
+      params:
+        - name: version
+          value: $(tasks.make-version.results.version)
+      workspaces:
+        - name: source
+          workspace: shared-data
+  finally:
+    - name: report
+      taskRef:
+        name: report
+      params:
+        - name: overall-status
+          value: $(tasks.status)
+        - name: test-status
+          value: $(tasks.run-tests.status)

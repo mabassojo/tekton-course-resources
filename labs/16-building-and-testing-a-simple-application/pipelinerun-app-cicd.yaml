@@ -1,0 +1,27 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: app-cicd-run-
+  labels:
+    course.lab: l16
+spec:
+  pipelineRef:
+    name: app-cicd
+  taskRunTemplate:
+    serviceAccountName: pipeline-deployer   # allowed to deploy into the hello-app namespace only (setup.yaml)
+  params:
+    - name: git-url
+      value: REPLACE_WITH_REPO_URL           # e.g. https://github.com/<account>/hello-tekton-app.git
+    - name: registry-user
+      value: REPLACE_WITH_DOCKERHUB_USER     # your Docker Hub username
+  workspaces:
+    - name: shared-data
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 64Mi
+    - name: docker-config
+      secret:
+        secretName: dockerhub-push           # created by create-dockerhub-secret.sh (never committed)

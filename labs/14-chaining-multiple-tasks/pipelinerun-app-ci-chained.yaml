@@ -1,0 +1,20 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: app-ci-chained-run-
+  labels:
+    course.lab: l14-good
+spec:
+  pipelineRef:
+    name: app-ci-chained
+  workspaces:
+    - name: app-source
+      configMap:
+        name: app-source
+    - name: shared-data
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 16Mi

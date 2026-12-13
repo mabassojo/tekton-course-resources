@@ -1,0 +1,21 @@
+# Lecture 10: a reusable Task with parameters.
+# "greeting" has no default, so it's REQUIRED. "name" has a default, so it's optional.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: greet
+spec:
+  params:
+    - name: greeting
+      type: string
+      description: How to say hello
+    - name: name
+      type: string
+      description: Who to greet
+      default: "World"
+  steps:
+    - name: greet
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "$(params.greeting), $(params.name)!"

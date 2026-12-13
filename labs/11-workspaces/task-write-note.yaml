@@ -1,0 +1,25 @@
+# Lecture 11: writes a file into a workspace. Two steps share the same workspace.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: write-note
+spec:
+  params:
+    - name: message
+      type: string
+  workspaces:
+    - name: notes
+      description: Where the note is written
+  steps:
+    - name: write
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "$(params.message)" > "$(workspaces.notes.path)/note.txt"
+        echo "Wrote note.txt to $(workspaces.notes.path)"
+    - name: check
+      image: busybox:1.36
+      script: |
+        #!/bin/sh
+        echo "Step 2 can read it too:"
+        cat "$(workspaces.notes.path)/note.txt"

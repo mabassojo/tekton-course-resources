@@ -1,0 +1,20 @@
+# Lecture 11: the PipelineRun provides the storage. volumeClaimTemplate creates a new PVC for this run,
+# and the PVC is deleted when the PipelineRun is deleted. It uses the cluster's default StorageClass.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: notes-pipeline-run-
+  labels:
+    course.lab: l11-pipelinerun
+spec:
+  pipelineRef:
+    name: notes-pipeline
+  workspaces:
+    - name: shared-data
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 16Mi
